@@ -23,11 +23,8 @@
     <!-- 区块1：徽章行 -->
     <div class="rc-badges-row">
       <div class="rc-badges">
-        <span v-if="hasPublicIPv4 && hasPublicIPv6" class="rc-badge">IPv4/6</span>
-        <template v-else>
-          <span v-if="hasPublicIPv4" class="rc-badge">IPv4</span>
-          <span v-if="hasPublicIPv6" class="rc-badge">IPv6</span>
-        </template>
+        <span v-if="hasPublicIPv4" class="rc-badge">IPv4</span>
+        <span v-if="hasPublicIPv6" class="rc-badge">IPv6</span>
       </div>
       <div class="rc-tags">
         <span v-if="!isOnline" class="rc-offline-badge">{{ trans.offline }}</span>
@@ -180,11 +177,12 @@
     />
 
     <!-- 区块6：页脚 在线/到期 -->
-    <div class="rc-footer" v-if="uptimeText !== 'N/A' || (sysConfig.show_expire && expireText)">
-      <span class="rc-footer-item" v-if="uptimeText !== 'N/A'">
+    <div class="rc-footer" v-if="uptimeDays !== null || (sysConfig.show_expire && expireText)">
+      <span class="rc-footer-item" v-if="uptimeDays !== null">
         <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
         {{ trans.online }}
-        <b class="rc-footer-uptime">{{ uptimeText }}</b>
+        <b class="rc-footer-uptime">{{ uptimeDays }}</b>
+        <span class="rc-cell-unit">{{ trans.days }}</span>
       </span>
       <span class="rc-footer-item rc-footer-item-right" v-if="sysConfig.show_expire && expireText">
         <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg>
@@ -372,25 +370,65 @@ const quotaInfo = computed(() => {
   }
 })
 
-// 三网延迟行：label + 最新延迟（着色）+ 丢包率（着色）+ 双段历史点阵
+// 参考图延迟配色：<100 绿 / 100-160 黄绿 / 160-250 琥珀 / ≥250 红
+const refPingColor = (ping) => {
+  if (!isPingValid(ping)) return 'var(--rc-red)'
+  const v = Number(ping)
+  if (v < 100) return 'var(--rc-lat-green)'
+  if (v < 160) return 'var(--rc-lime)'
+  if (v < 250) return 'var(--rc-amber)'
+  return 'var(--rc-red)'
+}
+
+// 参考图丢包配色：0% 绿 / 低丢包黄绿 / 高丢包红
+const refLossColor = (loss) => {
+  if (loss === null || loss === undefined || loss === false) return 'var(--rc-track-sm)'
+  const v = Number(loss)
+  if (!Number.isFinite(v) || v < 0) return 'var(--rc-track-sm)'
+  if (v <= 0) return 'var(--rc-lat-green)'
+  if (v < 20) return 'var(--rc-lime)'
+  return 'var(--rc-red)'
+}
+
+// 三网延迟行：label + 最新延迟（着色）+ 丢包率（着色）+ 双段历史点阵（补齐 20 格）
+const LAT_CELL_COUNT = 20
 const latencyRows = computed(() => threeNetDetails.value.map(row => {
   const pingValid = isPingValid(row.latestPing)
   const pingNum = pingValid ? Math.round(Number(row.latestPing)) : null
   // averageLoss 无样本时为 null（Number(null)===0 会误判为 0.0%），须显式判空
   const hasLoss = row.averageLoss !== null && row.averageLoss !== undefined && row.averageLoss !== false
   const lossNum = hasLoss ? Number(row.averageLoss) : NaN
-  const recent = Array.isArray(row.points) ? row.points.slice(-20) : []
+  const recent = Array.isArray(row.points) ? row.points.slice(-LAT_CELL_COUNT) : []
+  const pad = Math.max(0, LAT_CELL_COUNT - recent.length)
   return {
     key: row.key,
     label: row.label,
     pingValue: pingValid ? pingNum : trans.value.timeout,
     pingUnit: pingValid ? 'ms' : '',
-    pingColor: getPingColor(row.latestPing),
+    pingColor: refPingColor(row.latestPing),
     lossValue: Number.isFinite(lossNum) && lossNum >= 0 ? lossNum.toFixed(1) : '--',
     hasLoss,
-    lossColor: getLossColor(row.averageLoss),
-    pingCells: recent.map(p => p.pingColor),
-    lossCells: recent.map(p => p.lossColor)
+    lossColor: refLossColor(row.averageLoss),
+    pingCells: [...Array(pad).fill(''), ...recent.map(p => refPingColor(p.ping))],
+    lossCells: [...Array(pad).fill(''), ...recent.map(p => refLossColor(p.loss))]
   }
 }))
+
+// 页脚在线时长：参考图口径只显示天数
+const uptimeDays = computed(() => {
+  const bt = props.server.boot_time
+  if (!bt) return null
+  let bootMs = null
+  if (typeof bt === 'string' && !/^\d+$/.test(bt)) {
+    const parsed = new Date(bt)
+    if (!Number.isNaN(parsed.getTime())) bootMs = parsed.getTime()
+  } else {
+    const ts = Number.parseInt(bt)
+    if (Number.isFinite(ts)) bootMs = ts < 1000000000000 ? ts * 1000 : ts
+  }
+  if (!bootMs) return null
+  const diff = currentTime.value - bootMs
+  if (diff < 0) return null
+  return Math.floor(diff / 86400000)
+})
 </script>

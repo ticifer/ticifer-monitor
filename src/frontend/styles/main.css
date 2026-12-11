@@ -5579,11 +5579,16 @@ body.mikus-theme .mikus-stats-mascot-img {
     --rc-badge-text: #54b484;
     --rc-price-bg: #1c313f;
     --rc-price-border: #274744;
+    --rc-lime: #cbd83a;
+    --rc-amber: #e2a928;
+    --rc-red: #ef4444;
+    --rc-lat-green: #2dbc6a;
     background: var(--rc-bg);
     border: 1px solid var(--rc-border);
     border-radius: 14px;
     padding: 20px 19px;
     gap: 0;
+    container-type: inline-size;
 }
 
 .server-card-rich:hover {
@@ -5695,7 +5700,7 @@ body.mikus-theme .mikus-stats-mascot-img {
 /* 区块1：四宫格 */
 .server-card-rich .rc-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 21px;
     row-gap: 16px;
     margin-top: 16px;
@@ -5762,9 +5767,13 @@ body.mikus-theme .mikus-stats-mascot-img {
 /* 区块2：上行/下行（与本期出/入站同属区块2，中间无分隔线） */
 .server-card-rich .rc-speed-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 21px;
     padding: 15px 0 0;
+}
+
+.rc-speed-item {
+    min-width: 0;
 }
 
 .rc-speed-head {
@@ -5772,6 +5781,7 @@ body.mikus-theme .mikus-stats-mascot-img {
     align-items: baseline;
     justify-content: space-between;
     gap: 8px;
+    min-width: 0;
 }
 
 .rc-speed-label {
@@ -5818,7 +5828,8 @@ body.mikus-theme .mikus-stats-mascot-img {
 .rc-dot {
     width: 6px;
     height: 6px;
-    flex-shrink: 0;
+    flex: 0 1 auto;
+    min-width: 3px;
     border-radius: 50%;
     background: var(--rc-green);
 }
@@ -5844,7 +5855,7 @@ body.mikus-theme .mikus-stats-mascot-img {
 /* 区块2：本期出站/入站 */
 .server-card-rich .rc-flow-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 21px;
     padding-top: 14px;
     border-bottom: 1px solid var(--rc-divider);
@@ -5923,7 +5934,7 @@ body.mikus-theme .mikus-stats-mascot-img {
 /* 区块4：TCP/UDP 连接 */
 .server-card-rich .rc-conn-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 21px;
     padding: 14px 0;
     border-bottom: 1px solid var(--rc-divider);
@@ -5959,7 +5970,7 @@ body.mikus-theme .mikus-stats-mascot-img {
 
 .rc-lat-head {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 21px;
     align-items: baseline;
 }
@@ -6007,7 +6018,7 @@ body.mikus-theme .mikus-stats-mascot-img {
 
 .rc-lat-bars {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 21px;
     margin-top: 9px;
 }
@@ -6019,6 +6030,7 @@ body.mikus-theme .mikus-stats-mascot-img {
 
 .rc-lat-cell {
     flex: 1;
+    max-width: 11px;
     height: 9px;
     border-radius: 2px;
     background: var(--rc-track-sm);
@@ -6027,7 +6039,7 @@ body.mikus-theme .mikus-stats-mascot-img {
 /* 区块6：页脚（2 列网格与上方共享中轴） */
 .server-card-rich .rc-footer {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 21px;
     align-items: center;
     padding-top: 15px;
@@ -6098,6 +6110,31 @@ body.light .server-card-rich {
     --rc-price-bg: rgba(100, 116, 139, 0.10);
     --rc-price-border: rgba(100, 116, 139, 0.28);
     --rc-green-bright: var(--accent-green);
+}
+
+/* 窄卡适配（容器查询）：servers-grid 最小 380px 时内容区仅 ~342px */
+@container (max-width: 429px) {
+    .rc-speed-num {
+        font-size: 16px;
+    }
+
+    .rc-speed-unit {
+        font-size: 10px;
+    }
+
+    .rc-cell-value {
+        font-size: 12px;
+    }
+
+    .rc-conn-val,
+    .rc-footer-uptime,
+    .rc-footer-expire-val {
+        font-size: 13px;
+    }
+
+    .rc-lat-cell {
+        max-width: 9px;
+    }
 }
 
 /* 窄屏适配 */
