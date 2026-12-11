@@ -2006,6 +2006,10 @@ body::before {
     contain-intrinsic-size: 0 420px;
 }
 
+.servers-grid>.server-card-rich {
+    contain-intrinsic-size: auto 580px;
+}
+
 /* A large live dashboard should settle updates without animating every item. */
 .view-panel.high-density .metric-ring-chart,
 .view-panel.high-density .metric-ring-progress,
@@ -5774,6 +5778,7 @@ body.mikus-theme .mikus-stats-mascot-img {
 
 .rc-speed-item {
     min-width: 0;
+    overflow: hidden;
 }
 
 .rc-speed-head {
@@ -5828,8 +5833,7 @@ body.mikus-theme .mikus-stats-mascot-img {
 .rc-dot {
     width: 6px;
     height: 6px;
-    flex: 0 1 auto;
-    min-width: 3px;
+    flex: 0 0 auto;
     border-radius: 50%;
     background: var(--rc-green);
 }
@@ -6030,7 +6034,7 @@ body.mikus-theme .mikus-stats-mascot-img {
 
 .rc-lat-cell {
     flex: 1;
-    max-width: 11px;
+    max-width: 13px;
     height: 9px;
     border-radius: 2px;
     background: var(--rc-track-sm);
@@ -6046,6 +6050,10 @@ body.mikus-theme .mikus-stats-mascot-img {
 }
 
 .server-card-rich .rc-footer-item .rc-footer-uptime {
+    margin-left: auto;
+}
+
+.server-card-rich .rc-footer-item-right .rc-footer-expire-val {
     margin-left: auto;
 }
 
@@ -6110,16 +6118,29 @@ body.light .server-card-rich {
     --rc-price-bg: rgba(100, 116, 139, 0.10);
     --rc-price-border: rgba(100, 116, 139, 0.28);
     --rc-green-bright: var(--accent-green);
+    --rc-lime: #8f9a00;
+    --rc-amber: #b37700;
+    --rc-red: var(--accent-red);
+    --rc-lat-green: var(--accent-green);
 }
 
 /* 窄卡适配（容器查询）：servers-grid 最小 380px 时内容区仅 ~342px */
-@container (max-width: 429px) {
+@container (max-width: 389px) {
     .rc-speed-num {
         font-size: 16px;
     }
 
     .rc-speed-unit {
         font-size: 10px;
+    }
+
+    .rc-dots-live {
+        gap: 2px;
+    }
+
+    .rc-dot {
+        width: 4px;
+        height: 4px;
     }
 
     .rc-cell-value {
@@ -6141,10 +6162,6 @@ body.light .server-card-rich {
 @media (max-width: 768px) {
     .server-card-rich {
         padding: 16px 14px;
-    }
-
-    .rc-speed-num {
-        font-size: 18px;
     }
 
     .rc-flow-item,

@@ -20,8 +20,8 @@
       </div>
     </div>
 
-    <!-- 区块1：徽章行 -->
-    <div class="rc-badges-row">
+    <!-- 区块1：徽章行（有任一内容才渲染，避免空行） -->
+    <div class="rc-badges-row" v-if="hasPublicIPv4 || hasPublicIPv6 || tagList.length || !isOnline">
       <div class="rc-badges">
         <span v-if="hasPublicIPv4" class="rc-badge">IPv4</span>
         <span v-if="hasPublicIPv6" class="rc-badge">IPv6</span>
@@ -181,8 +181,7 @@
       <span class="rc-footer-item" v-if="uptimeDays !== null">
         <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
         {{ trans.online }}
-        <b class="rc-footer-uptime">{{ uptimeDays }}</b>
-        <span class="rc-cell-unit">{{ trans.days }}</span>
+        <b class="rc-footer-uptime">{{ uptimeDays }}<span class="rc-cell-unit">{{ trans.days }}</span></b>
       </span>
       <span class="rc-footer-item rc-footer-item-right" v-if="sysConfig.show_expire && expireText">
         <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg>
@@ -235,7 +234,6 @@ const {
   totalTxMonthly,
   priceText,
   loadAvg,
-  uptimeText,
   ramUsageText,
   diskUsageText,
   isExpired,
@@ -390,14 +388,36 @@ const refLossColor = (loss) => {
   return 'var(--rc-red)'
 }
 
+// 延迟点阵单元格配色：区分「无样本（空轨）」与「探测失败/超时（红）」
+const pingCellColor = (p) => {
+  if (!p) return ''
+  const ping = p.ping
+  const loss = p.loss
+  if (ping === false) return 'var(--rc-red)'
+  if (ping === null || ping === undefined) {
+    // 无延迟样本：也无丢包样本 → 空轨；有丢包记录 → 探测失败
+    return (loss === null || loss === undefined) ? '' : 'var(--rc-red)'
+  }
+  return refPingColor(ping)
+}
+
+const lossCellColor = (p) => {
+  if (!p) return ''
+  const loss = p.loss
+  if (loss === false) return 'var(--rc-red)'
+  if (loss === null || loss === undefined) return ''
+  return refLossColor(loss)
+}
+
 // 三网延迟行：label + 最新延迟（着色）+ 丢包率（着色）+ 双段历史点阵（补齐 20 格）
 const LAT_CELL_COUNT = 20
 const latencyRows = computed(() => threeNetDetails.value.map(row => {
   const pingValid = isPingValid(row.latestPing)
   const pingNum = pingValid ? Math.round(Number(row.latestPing)) : null
   // averageLoss 无样本时为 null（Number(null)===0 会误判为 0.0%），须显式判空
-  const hasLoss = row.averageLoss !== null && row.averageLoss !== undefined && row.averageLoss !== false
-  const lossNum = hasLoss ? Number(row.averageLoss) : NaN
+  const lossRaw = row.averageLoss
+  const lossNum = (lossRaw !== null && lossRaw !== undefined && lossRaw !== false) ? Number(lossRaw) : NaN
+  const hasLoss = Number.isFinite(lossNum) && lossNum >= 0
   const recent = Array.isArray(row.points) ? row.points.slice(-LAT_CELL_COUNT) : []
   const pad = Math.max(0, LAT_CELL_COUNT - recent.length)
   return {
@@ -406,11 +426,11 @@ const latencyRows = computed(() => threeNetDetails.value.map(row => {
     pingValue: pingValid ? pingNum : trans.value.timeout,
     pingUnit: pingValid ? 'ms' : '',
     pingColor: refPingColor(row.latestPing),
-    lossValue: Number.isFinite(lossNum) && lossNum >= 0 ? lossNum.toFixed(1) : '--',
+    lossValue: hasLoss ? lossNum.toFixed(1) : '--',
     hasLoss,
-    lossColor: refLossColor(row.averageLoss),
-    pingCells: [...Array(pad).fill(''), ...recent.map(p => refPingColor(p.ping))],
-    lossCells: [...Array(pad).fill(''), ...recent.map(p => refLossColor(p.loss))]
+    lossColor: hasLoss ? refLossColor(lossRaw) : 'var(--rc-text-3)',
+    pingCells: [...Array(pad).fill(''), ...recent.map(pingCellColor)],
+    lossCells: [...Array(pad).fill(''), ...recent.map(lossCellColor)]
   }
 }))
 
@@ -424,7 +444,7 @@ const uptimeDays = computed(() => {
     if (!Number.isNaN(parsed.getTime())) bootMs = parsed.getTime()
   } else {
     const ts = Number.parseInt(bt)
-    if (Number.isFinite(ts)) bootMs = ts < 1000000000000 ? ts * 1000 : ts
+    if (Number.isFinite(ts) && ts > 0) bootMs = ts < 1000000000000 ? ts * 1000 : ts
   }
   if (!bootMs) return null
   const diff = currentTime.value - bootMs
