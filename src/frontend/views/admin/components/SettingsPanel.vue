@@ -167,14 +167,16 @@
               {{ trans.footerText }}
               <HelpTooltip :text="trans.footerTextTip" />
             </label>
-            <input v-model="footerTextInput" type="text" class="form-input" :placeholder="trans.footerTextPlaceholder" />
+            <input v-model="footerTextInput" type="text" class="form-input" :disabled="!isThemeOptionsJsonValid" :placeholder="trans.footerTextPlaceholder" />
+            <p v-if="!isThemeOptionsJsonValid" class="text-danger text-sm">{{ trans.invalidThemeOptionsFormat }}</p>
           </div>
           <div class="form-group flex-1">
             <label class="form-label">
               {{ trans.footerLink }}
               <HelpTooltip :text="trans.footerLinkTip" />
             </label>
-            <input v-model="footerLinkInput" type="text" class="form-input" placeholder="https://example.com" />
+            <input v-model="footerLinkInput" type="text" class="form-input" :class="{ 'input-invalid': footerLinkInvalid }" :disabled="!isThemeOptionsJsonValid" placeholder="https://example.com" />
+            <p v-if="footerLinkInvalid" class="text-danger text-sm">{{ trans.footerLinkTip }}</p>
           </div>
         </div>
 
@@ -1070,28 +1072,34 @@ const cspErrors = reactive({
 
 // 页脚文案与链接：作为 theme_options JSON 的快捷输入，避免手动编辑整段 JSON。
 // 读取时容错解析；写入时更新对应键并序列化回去，其他键（mikus/color_preset 等）保持不变。
-const readThemeOption = (key) => {
+// JSON 已损坏（语法错误/非对象）时：快捷输入框禁用并提示，写入直接返回，绝不覆写原字符串。
+const parseThemeOptionsJson = () => {
+  const raw = String(props.settings.theme_options ?? '').trim()
+  if (!raw) return { valid: true, value: {} }
   try {
-    const parsed = JSON.parse(String(props.settings.theme_options || '{}').trim() || '{}')
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? String(parsed[key] ?? '') : ''
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { valid: false, value: null }
+    return { valid: true, value: parsed }
   } catch (_) {
-    return ''
+    return { valid: false, value: null }
   }
 }
+const isThemeOptionsJsonValid = computed(() => parseThemeOptionsJson().valid)
+const readThemeOption = (key) => {
+  const { valid, value } = parseThemeOptionsJson()
+  if (!valid) return ''
+  const v = value[key]
+  return typeof v === 'string' ? v : (v == null ? '' : String(v))
+}
 const writeThemeOption = (key, value) => {
-  let parsed = {}
-  try {
-    const candidate = JSON.parse(String(props.settings.theme_options || '{}').trim() || '{}')
-    if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) parsed = candidate
-  } catch (_) {
-    parsed = {}
-  }
-  if (String(value || '').trim()) {
+  const { valid, value: parsed } = parseThemeOptionsJson()
+  if (!valid) return
+  if (String(value ?? '').trim()) {
     parsed[key] = String(value)
   } else {
     delete parsed[key]
   }
-  props.settings.theme_options = JSON.stringify(parsed)
+  props.settings.theme_options = Object.keys(parsed).length ? JSON.stringify(parsed, null, 2) : '{}'
 }
 const footerTextInput = computed({
   get: () => readThemeOption('footer_text'),
@@ -1100,6 +1108,17 @@ const footerTextInput = computed({
 const footerLinkInput = computed({
   get: () => readThemeOption('footer_link'),
   set: (value) => writeThemeOption('footer_link', value)
+})
+// 页脚链接格式校验：非空时必须为合法 http/https 地址（仅提示，前台 safeLink 兜底）。
+const footerLinkInvalid = computed(() => {
+  const raw = String(footerLinkInput.value || '').trim()
+  if (!raw) return false
+  try {
+    const url = new URL(raw)
+    return url.protocol !== 'http:' && url.protocol !== 'https:'
+  } catch (_) {
+    return true
+  }
 })
 
 const offlineNotifyOptions = computed(() => [

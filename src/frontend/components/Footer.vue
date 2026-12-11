@@ -17,10 +17,10 @@
         role="tooltip"
       >{{ updateTitle }}</span>
     </span>
-    <span v-if="footerLink">
-      {{ footerPrefix }} <a :href="footerLink" target="_blank" rel="noopener noreferrer">{{ footerLabel }}</a>
+    <span v-if="segments.linkText">
+      <template v-if="segments.before">{{ segments.before }} </template><a :href="segments.href" target="_blank" rel="noopener noreferrer">{{ segments.linkText }}</a><template v-if="segments.after"> {{ segments.after }}</template>
     </span>
-    <span v-else>{{ footerPlainText }}</span>
+    <span v-else>{{ segments.before }}</span>
   </footer>
 </template>
 
@@ -41,7 +41,7 @@ const footerOptions = computed(() => normalizeThemeOptions(appConfig?.theme_opti
 
 // 只接受 http/https，避免 javascript: 之类的注入。
 const safeLink = (value) => {
-  const raw = String(value || '').trim()
+  const raw = String(value ?? '').trim()
   if (!raw) return ''
   try {
     const url = new URL(raw)
@@ -51,27 +51,34 @@ const safeLink = (value) => {
   }
 }
 
-// footer_text 两种写法：
-//   1) 含 {link} 占位：拆成「前缀 + 链接文字」，配合 footer_link 形成可点击徽章
-//      （如 "Powered by {link}" → "Powered by [链接文字]"）
-//   2) 纯文字：整段原样显示，不生成链接（如 "© 2026 我的博客"）
+// 解析 footer_text（方括号标记可点击部分，未标记部分按纯文字渲染）：
+//   「前缀 [链接文字] 后缀」如 `Powered by [CF-Server-Monitor]`、`© 2026 [我的博客] 版权所有`
+//   纯文字（无方括号）如 `© 2026 我的博客`——配置了合法 footer_link 时整段可点击
 const footerParts = computed(() => {
-  const text = String(footerOptions.value.footer_text || '').trim()
-  if (text.includes('{link}')) {
-    const [prefix = '', label = ''] = text.split('{link}')
-    return { prefix: prefix.trim(), label: label.trim() || DEFAULT_LABEL }
+  const text = String(footerOptions.value.footer_text ?? '').trim()
+  const match = text.match(/^(.*?)\[([^\]]+)\](.*)$/)
+  if (match) {
+    return { prefix: match[1].trim(), label: match[2].trim(), suffix: match[3].trim(), plain: '' }
   }
-  return { prefix: '', label: '', plain: text }
+  return { prefix: '', label: '', suffix: '', plain: text }
 })
 
-const footerPrefix = computed(() => footerParts.value.prefix || DEFAULT_PREFIX)
-const footerLabel = computed(() => footerParts.value.label || DEFAULT_LABEL)
-const footerPlainText = computed(() => footerParts.value.plain || `${DEFAULT_PREFIX} ${DEFAULT_LABEL}`)
-// 未配置 footer_link 时：有 {link} 占位则用默认项目地址，纯文字则不生成链接
-const footerLink = computed(() => {
-  const configured = safeLink(footerOptions.value.footer_link)
-  if (configured) return configured
-  return footerParts.value.plain ? '' : DEFAULT_LINK
+// 统一输出渲染段：{ before, linkText, after, href }
+const segments = computed(() => {
+  const href = safeLink(footerOptions.value.footer_link)
+  const p = footerParts.value
+  if (p.label) {
+    // 方括号写法：链接文字来自方括号，未配 footer_link 时回退默认项目地址
+    return { before: p.prefix, linkText: p.label, after: p.suffix, href: href || DEFAULT_LINK }
+  }
+  if (p.plain) {
+    // 纯文字：配了合法链接则整段可点击，否则纯文本展示
+    return href
+      ? { before: '', linkText: p.plain, after: '', href }
+      : { before: p.plain, linkText: '', after: '', href: '' }
+  }
+  // 未配置 footer_text：保持项目默认徽章
+  return { before: DEFAULT_PREFIX, linkText: DEFAULT_LABEL, after: '', href: href || DEFAULT_LINK }
 })
 
 const currentVersion = computed(() => String(VERSION.value || '').trim())
@@ -82,4 +89,3 @@ const updateTitle = computed(() => {
   return `${trans.value.workersUpdateAvailable || 'New version'} V${latestWorkersVersion.value}`
 })
 </script>
-

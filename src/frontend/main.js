@@ -1,4 +1,4 @@
-import { createApp } from 'vue'
+import { createApp, reactive } from 'vue'
 import App from './App.vue'
 import router from './router'
 import { ADMIN_ENTRY_URL, isAdminPath } from './router/adminEntryUrl'
@@ -368,7 +368,8 @@ async function initApp() {
   }
 
   const app = createApp(App)
-  app.provide('appConfig', config || {})
+  // reactive 包装：后台保存设置后原地更新 theme_options 时，Footer 等注入消费方能响应刷新
+  app.provide('appConfig', reactive(config || {}))
   app.use(router)
   app.mount('#app').$nextTick(() => {
     if (!isAdmin && !config.is_public && !config.authorization) {

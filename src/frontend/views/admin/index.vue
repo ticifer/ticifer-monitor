@@ -1804,6 +1804,11 @@ const saveSettings = async () => {
     if (!result.error) {
       saveResult.value = { success: true }
       applyMikusThemeOptions(themeOptionsResult.value)
+      // 同步全局注入的配置，让页脚等注入消费方免刷新即时生效
+      if (appConfig && typeof appConfig === 'object') {
+        appConfig.theme_options = themeOptionsResult.value
+        appConfig.site_title = settings.value.site_title
+      }
       clearAdminPasswordInputs()
       changeAdminPassword.value = false
       settings.value.jwt_secret = ''
