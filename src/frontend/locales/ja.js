@@ -184,6 +184,7 @@ export default {
   footerTextTip: 'フッター右側に表示される内容。角括弧でリンク文字を囲むとクリック可能になります（例：「Powered by [CF-Server-Monitor]」）。プレーンテキスト（例：「© 2026 My Blog」）も可能で、リンク設定時は全体がクリック可能になります。空欄でデフォルトに戻ります。',
   footerLink: 'フッターリンク URL',
   footerLinkTip: 'フッターのリンクをクリックした際に開く URL。http/https のみ許可されます。空欄の場合はデフォルトのプロジェクト URL を使用します。',
+  footerLinkInvalid: 'リンク形式が無効です：http:// または https:// で始まる完全な URL を入力してください。無効な場合、リンクは無視されます。',
   cspStatic: 'CSP 静的ドメインホワイトリスト',
   cspStaticTip: '許可する静的ファイルドメイン。例: https://unpkg.com,https://cdn.jsdelivr.net',
   cspApi: 'CSP API ドメインホワイトリスト',

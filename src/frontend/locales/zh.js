@@ -185,6 +185,7 @@ export default {
   footerTextTip: '页脚右侧显示的内容。用方括号标记可点击的链接文字，例如「Powered by [CF-Server-Monitor]」；也可直接写纯文字（如「© 2026 我的博客」），配置链接后整段可点击。留空恢复默认。',
   footerLink: '页脚链接地址',
   footerLinkTip: '点击页脚链接跳转的地址，仅支持 http/https。留空时使用默认项目地址。',
+  footerLinkInvalid: '链接格式无效：请输入以 http:// 或 https:// 开头的完整地址，否则该链接将被忽略。',
   cspStatic: 'CSP 静态文件域名白名单',
   cspStaticTip: '允许的静态文件域名，多个用英文逗号隔开，如 https://unpkg.com,https://cdn.jsdelivr.net',
   cspApi: 'CSP API 域名白名单',

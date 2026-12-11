@@ -184,6 +184,7 @@ export default {
   footerTextTip: 'Text shown on the right side of the footer. Use square brackets to mark the clickable link text, e.g. "Powered by [CF-Server-Monitor]"; plain text (e.g. "© 2026 My Blog") becomes clickable if a link is configured. Leave blank to restore default.',
   footerLink: 'Footer Link URL',
   footerLinkTip: 'URL opened when clicking the footer link. Only http/https are allowed. Leave blank to use the default project URL.',
+  footerLinkInvalid: 'Invalid link format: enter a full URL starting with http:// or https://, otherwise the link will be ignored.',
   cspStatic: 'CSP Static Domains Whitelist',
   cspStaticTip: 'Allowed static file domains, e.g. https://unpkg.com,https://cdn.jsdelivr.net',
   cspApi: 'CSP API Domains Whitelist',

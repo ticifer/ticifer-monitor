@@ -54,10 +54,11 @@ const safeLink = (value) => {
 // 解析 footer_text（方括号标记可点击部分，未标记部分按纯文字渲染）：
 //   「前缀 [链接文字] 后缀」如 `Powered by [CF-Server-Monitor]`、`© 2026 [我的博客] 版权所有`
 //   纯文字（无方括号）如 `© 2026 我的博客`——配置了合法 footer_link 时整段可点击
+// 正则排除嵌套方括号（[^\[\]]+）；方括号内容为空白时按纯文字处理，不丢弃前后缀。
 const footerParts = computed(() => {
   const text = String(footerOptions.value.footer_text ?? '').trim()
-  const match = text.match(/^(.*?)\[([^\]]+)\](.*)$/)
-  if (match) {
+  const match = text.match(/^(.*?)\[([^\[\]]+)\](.*)$/)
+  if (match && match[2].trim()) {
     return { prefix: match[1].trim(), label: match[2].trim(), suffix: match[3].trim(), plain: '' }
   }
   return { prefix: '', label: '', suffix: '', plain: text }

@@ -184,6 +184,7 @@ export default {
   footerTextTip: 'Contenido mostrado a la derecha del pie de página. Use corchetes para marcar el texto del enlace, p. ej. "Powered by [CF-Server-Monitor]"; también texto plano (p. ej. "© 2026 Mi Blog"), que se vuelve clicable si se configura un enlace. Deje vacío para restaurar el valor predeterminado.',
   footerLink: 'URL del enlace del pie',
   footerLinkTip: 'URL que se abre al hacer clic en el enlace del pie de página. Solo se permiten http/https. Deje vacío para usar la URL predeterminada del proyecto.',
+  footerLinkInvalid: 'Formato de enlace no válido: introduzca una URL completa que empiece por http:// o https://; de lo contrario, el enlace se ignorará.',
   cspStatic: 'Lista blanca de dominios estáticos de CSP',
   cspStaticTip: 'Dominios permitidos para archivos estáticos, p. ej. https://unpkg.com,https://cdn.jsdelivr.net',
   cspApi: 'Lista blanca de dominios de API de CSP',

@@ -184,6 +184,7 @@ export default {
   footerTextTip: 'Contenu affiché à droite du pied de page. Utilisez des crochets pour marquer le texte du lien, ex. « Powered by [CF-Server-Monitor] » ; texte simple possible (ex. « © 2026 Mon Blog »), cliquable si un lien est configuré. Laissez vide pour restaurer la valeur par défaut.',
   footerLink: 'URL du lien de pied de page',
   footerLinkTip: 'URL ouverte au clic sur le lien du pied de page. Seuls http/https sont autorisés. Laissez vide pour utiliser l\'URL par défaut du projet.',
+  footerLinkInvalid: 'Format de lien invalide : saisissez une URL complète commençant par http:// ou https://, sinon le lien sera ignoré.',
   cspStatic: 'Liste blanche des domaines statiques CSP',
   cspStaticTip: 'Domaines de fichiers statiques autorisés, ex. https://unpkg.com,https://cdn.jsdelivr.net',
   cspApi: 'Liste blanche des domaines API CSP',

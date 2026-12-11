@@ -1605,6 +1605,10 @@ const loadSettings = async () => {
 const handleThemeOptionsApplied = (themeOptions) => {
   settings.value.theme_options = formatThemeOptions(themeOptions)
   applyMikusThemeOptions(themeOptions)
+  // 主题商店切主题时同步全局 appConfig，保持后台页脚等消费方一致（仅主站，理由同保存回调）。
+  if (selectedApiIndex.value === 0 && appConfig && typeof appConfig === 'object') {
+    appConfig.theme_options = themeOptions
+  }
 }
 
 watch(
@@ -1804,8 +1808,9 @@ const saveSettings = async () => {
     if (!result.error) {
       saveResult.value = { success: true }
       applyMikusThemeOptions(themeOptionsResult.value)
-      // 同步全局注入的配置，让页脚等注入消费方免刷新即时生效
-      if (appConfig && typeof appConfig === 'object') {
+      // 同步全局注入的配置，让页脚等注入消费方免刷新即时生效。
+      // 顶层 appConfig 始终代表站点 0，仅在主站保存时同步，避免多站模式下子站配置污染全局。
+      if (selectedApiIndex.value === 0 && appConfig && typeof appConfig === 'object') {
         appConfig.theme_options = themeOptionsResult.value
         appConfig.site_title = settings.value.site_title
       }

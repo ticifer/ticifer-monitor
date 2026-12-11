@@ -184,6 +184,7 @@ export default {
   footerTextTip: 'Konten yang ditampilkan di sisi kanan footer. Gunakan tanda kurung siku untuk menandai teks tautan, mis. "Powered by [CF-Server-Monitor]"; teks biasa juga bisa (mis. "© 2026 Blog Saya"), menjadi dapat diklik jika tautan diatur. Biarkan kosong untuk kembali ke bawaan.',
   footerLink: 'URL tautan footer',
   footerLinkTip: 'URL yang dibuka saat mengklik tautan footer. Hanya http/https yang diizinkan. Biarkan kosong untuk menggunakan URL proyek bawaan.',
+  footerLinkInvalid: 'Format tautan tidak valid: masukkan URL lengkap yang dimulai dengan http:// atau https://, jika tidak, tautan akan diabaikan.',
   cspStatic: 'Whitelist Domain Statis CSP',
   cspStaticTip: 'Domain file statis yang diizinkan, mis. https://unpkg.com,https://cdn.jsdelivr.net',
   cspApi: 'Whitelist Domain API CSP',

@@ -185,6 +185,7 @@ export default {
   footerTextTip: '頁腳右側顯示的內容。用方括號標記可點擊的連結文字，例如「Powered by [CF-Server-Monitor]」；也可直接寫純文字（如「© 2026 我的部落格」），設定連結後整段可點擊。留空恢復預設。',
   footerLink: '頁腳連結網址',
   footerLinkTip: '點擊頁腳連結跳轉的網址，僅支援 http/https。留空時使用預設項目網址。',
+  footerLinkInvalid: '連結格式無效：請輸入以 http:// 或 https:// 開頭的完整網址，否則該連結將被忽略。',
   cspStatic: 'CSP 靜態檔案網域白名單',
   cspStaticTip: '允許的靜態檔案網域，多個以英文逗號隔開，如 https://unpkg.com,https://cdn.jsdelivr.net',
   cspApi: 'CSP API 網域白名單',

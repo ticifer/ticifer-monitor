@@ -168,7 +168,7 @@
               <HelpTooltip :text="trans.footerTextTip" />
             </label>
             <input v-model="footerTextInput" type="text" class="form-input" :disabled="!isThemeOptionsJsonValid" :placeholder="trans.footerTextPlaceholder" />
-            <p v-if="!isThemeOptionsJsonValid" class="text-danger text-sm">{{ trans.invalidThemeOptionsFormat }}</p>
+            <p v-if="!isThemeOptionsJsonValid" class="text-red text-sm mt-1">{{ trans.invalidThemeOptionsFormat }}</p>
           </div>
           <div class="form-group flex-1">
             <label class="form-label">
@@ -176,7 +176,7 @@
               <HelpTooltip :text="trans.footerLinkTip" />
             </label>
             <input v-model="footerLinkInput" type="text" class="form-input" :class="{ 'input-invalid': footerLinkInvalid }" :disabled="!isThemeOptionsJsonValid" placeholder="https://example.com" />
-            <p v-if="footerLinkInvalid" class="text-danger text-sm">{{ trans.footerLinkTip }}</p>
+            <p v-if="footerLinkInvalid" class="text-red text-sm mt-1">{{ trans.footerLinkInvalid }}</p>
           </div>
         </div>
 
