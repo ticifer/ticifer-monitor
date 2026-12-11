@@ -40,7 +40,10 @@
       <div class="rc-cell" v-for="cell in gridCells" :key="cell.key">
         <div class="rc-cell-head">
           <span class="rc-cell-label">
-            <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M9 2v2M9 20v2M2 15h2M2 9h2M20 15h2M20 9h2"/></svg>
+            <svg v-if="cell.key === 'cpu'" class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M9 2v2M9 20v2M2 15h2M2 9h2M20 15h2M20 9h2"/></svg>
+            <svg v-else-if="cell.key === 'ram'" class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/><path d="M2 15h20"/><path d="M6 19v-3M10 19v-3M14 19v-3M18 19v-3"/></svg>
+            <svg v-else-if="cell.key === 'disk'" class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/></svg>
+            <svg v-else class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
             {{ cell.label }}
           </span>
           <span class="rc-cell-value">{{ cell.value }}<span v-if="cell.unit" class="rc-cell-unit">{{ cell.unit }}</span></span>
@@ -114,9 +117,13 @@
         </span>
         <span class="rc-quota-right">{{ quotaInfo.usedText }} / {{ quotaInfo.limitText }}</span>
       </div>
-      <div class="rc-progress">
-        <div class="rc-progress-fill" :style="{ width: quotaInfo.percent + '%', background: getUsageColor(quotaInfo.percent) }"></div>
-        <div class="rc-progress-gaps"></div>
+      <div class="rc-segbar rc-segbar-lg">
+        <span
+          v-for="(op, i) in quotaInfo.segs"
+          :key="i"
+          class="rc-seg"
+          :style="op > 0 ? { background: getUsageColor(quotaInfo.percent), opacity: op === 1 ? 1 : Math.max(0.3, op) } : {}"
+        ></span>
       </div>
     </div>
 
@@ -138,9 +145,13 @@
     <div class="rc-latency" v-if="sysConfig.show_three_net_details && hasThreeNetDetails">
       <div class="rc-lat-row" v-for="row in latencyRows" :key="row.key">
         <div class="rc-lat-head">
-          <span class="rc-lat-label">{{ row.label }}</span>
-          <span class="rc-lat-ping" :style="{ color: row.pingColor }">{{ row.pingValue }}<span v-if="row.pingUnit" class="rc-lat-unit">{{ row.pingUnit }}</span></span>
-          <span class="rc-lat-loss" :style="{ color: row.lossColor }">{{ row.lossValue }}<span class="rc-lat-unit">%</span></span>
+          <span class="rc-lat-left">
+            <span class="rc-lat-label">{{ row.label }}</span>
+            <span class="rc-lat-ping" :style="{ color: row.pingColor }">{{ row.pingValue }}<span v-if="row.pingUnit" class="rc-lat-unit">{{ row.pingUnit }}</span></span>
+          </span>
+          <span class="rc-lat-right">
+            <span class="rc-lat-loss" :style="{ color: row.lossColor }">{{ row.lossValue }}<span v-if="row.hasLoss" class="rc-lat-unit">%</span></span>
+          </span>
         </div>
         <div class="rc-lat-bars">
           <span class="rc-lat-bar">
@@ -169,13 +180,13 @@
     />
 
     <!-- 区块6：页脚 在线/到期 -->
-    <div class="rc-footer">
+    <div class="rc-footer" v-if="uptimeText !== 'N/A' || (sysConfig.show_expire && expireText)">
       <span class="rc-footer-item" v-if="uptimeText !== 'N/A'">
         <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
         {{ trans.online }}
         <b class="rc-footer-uptime">{{ uptimeText }}</b>
       </span>
-      <span class="rc-footer-item rc-footer-expire" v-if="sysConfig.show_expire && server.expire_date">
+      <span class="rc-footer-item rc-footer-item-right" v-if="sysConfig.show_expire && expireText">
         <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg>
         {{ trans.expireShort }}
         <b class="rc-footer-expire-val" :class="{ 'rc-expired': isExpired }">{{ expireText }}</b>
@@ -241,7 +252,8 @@ const {
   threeNetDetails,
   hasThreeNetDetails,
   threeNetPanelCount,
-  getPublicAssetUrl
+  getPublicAssetUrl,
+  formatBytes
 } = useServerCardData(props)
 
 // 18 段分段进度：返回每格的不透明度系数（0=空轨，1=满色，小数=末格柔化）
@@ -342,8 +354,8 @@ const quotaInfo = computed(() => {
       // 0 = 不自动重置，无账期概念，不做预估
       daysElapsed = 0
     } else {
-      // 未配置或非法值：按自然月 1 日起算
-      daysElapsed = now.getDate()
+      // 未配置或非法值：按自然月 1 日起算（UTC 口径与探针一致）
+      daysElapsed = now.getUTCDate()
     }
   }
   const dailyAvg = daysElapsed > 0 ? usedBytes / daysElapsed : 0
@@ -355,7 +367,8 @@ const quotaInfo = computed(() => {
     estimateText: estimateDays !== null
       ? `≈${estimateDays} ${trans.value.days || 'd'}`
       : '--',
-    percent: Math.max(0, Math.min(100, summary.percent))
+    percent: Math.max(0, Math.min(100, summary.percent)),
+    segs: segFill(summary.percent)
   }
 })
 
@@ -363,7 +376,9 @@ const quotaInfo = computed(() => {
 const latencyRows = computed(() => threeNetDetails.value.map(row => {
   const pingValid = isPingValid(row.latestPing)
   const pingNum = pingValid ? Math.round(Number(row.latestPing)) : null
-  const lossNum = Number(row.averageLoss)
+  // averageLoss 无样本时为 null（Number(null)===0 会误判为 0.0%），须显式判空
+  const hasLoss = row.averageLoss !== null && row.averageLoss !== undefined && row.averageLoss !== false
+  const lossNum = hasLoss ? Number(row.averageLoss) : NaN
   const recent = Array.isArray(row.points) ? row.points.slice(-20) : []
   return {
     key: row.key,
@@ -372,6 +387,7 @@ const latencyRows = computed(() => threeNetDetails.value.map(row => {
     pingUnit: pingValid ? 'ms' : '',
     pingColor: getPingColor(row.latestPing),
     lossValue: Number.isFinite(lossNum) && lossNum >= 0 ? lossNum.toFixed(1) : '--',
+    hasLoss,
     lossColor: getLossColor(row.averageLoss),
     pingCells: recent.map(p => p.pingColor),
     lossCells: recent.map(p => p.lossColor)

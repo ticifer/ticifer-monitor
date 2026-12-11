@@ -5557,6 +5557,7 @@ body.mikus-theme .mikus-stats-mascot-img {
 }
 /* ===== Rich bar card v2：1:1 复刻参考图（分段进度条 + 六区块分隔线布局） ===== */
 .server-card-rich {
+    justify-content: flex-start;
     --rc-bg: #101a2e;
     --rc-bg-hover: #141f37;
     --rc-border: #263650;
@@ -5758,13 +5759,12 @@ body.mikus-theme .mikus-stats-mascot-img {
     background: var(--rc-track-sm);
 }
 
-/* 区块2：上行/下行 */
+/* 区块2：上行/下行（与本期出/入站同属区块2，中间无分隔线） */
 .server-card-rich .rc-speed-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
     column-gap: 21px;
-    padding: 15px 0 14px;
-    border-bottom: 1px solid var(--rc-divider);
+    padding: 15px 0 0;
 }
 
 .rc-speed-head {
@@ -5810,14 +5810,15 @@ body.mikus-theme .mikus-stats-mascot-img {
 .rc-dots-live {
     display: flex;
     gap: 4px;
-    flex: 1;
+    flex-shrink: 1;
     min-width: 0;
+    overflow: hidden;
 }
 
 .rc-dot {
-    flex: 1;
+    width: 6px;
     height: 6px;
-    min-width: 3px;
+    flex-shrink: 0;
     border-radius: 50%;
     background: var(--rc-green);
 }
@@ -5845,7 +5846,7 @@ body.mikus-theme .mikus-stats-mascot-img {
     display: grid;
     grid-template-columns: 1fr 1fr;
     column-gap: 21px;
-    padding-top: 13px;
+    padding-top: 14px;
     border-bottom: 1px solid var(--rc-divider);
     padding-bottom: 13px;
 }
@@ -5910,33 +5911,13 @@ body.mikus-theme .mikus-stats-mascot-img {
     font-variant-numeric: tabular-nums;
 }
 
-.rc-progress {
-    position: relative;
-    height: 8px;
+.rc-segbar-lg {
     margin-top: 11px;
-    border-radius: 2px;
+}
+
+.rc-segbar-lg .rc-seg {
     background: var(--rc-track-lg);
-    overflow: hidden;
-}
-
-.rc-progress-fill {
-    position: absolute;
-    inset: 0 auto 0 0;
-    border-radius: 2px;
-    transition: width 0.3s ease;
-}
-
-.rc-progress-gaps {
-    position: absolute;
-    inset: 0;
-    background-image: repeating-linear-gradient(
-        to right,
-        transparent 0,
-        transparent calc(100% / 18 - 2px),
-        var(--rc-bg) calc(100% / 18 - 2px),
-        var(--rc-bg) calc(100% / 18)
-    );
-    pointer-events: none;
+    height: 9px;
 }
 
 /* 区块4：TCP/UDP 连接 */
@@ -5979,8 +5960,22 @@ body.mikus-theme .mikus-stats-mascot-img {
 .rc-lat-head {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    column-gap: 20px;
+    column-gap: 21px;
     align-items: baseline;
+}
+
+.rc-lat-left {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+}
+
+.rc-lat-right {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
 }
 
 .rc-lat-label {
@@ -6013,7 +6008,7 @@ body.mikus-theme .mikus-stats-mascot-img {
 .rc-lat-bars {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    column-gap: 20px;
+    column-gap: 21px;
     margin-top: 9px;
 }
 
@@ -6029,13 +6024,17 @@ body.mikus-theme .mikus-stats-mascot-img {
     background: var(--rc-track-sm);
 }
 
-/* 区块6：页脚 */
+/* 区块6：页脚（2 列网格与上方共享中轴） */
 .server-card-rich .rc-footer {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 21px;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
     padding-top: 15px;
+}
+
+.server-card-rich .rc-footer-item .rc-footer-uptime {
+    margin-left: auto;
 }
 
 .rc-footer-item {
@@ -6066,6 +6065,21 @@ body.mikus-theme .mikus-stats-mascot-img {
     color: var(--accent-red);
 }
 
+.server-card-rich .server-identity {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.server-card-rich .rc-tags .badge {
+    white-space: nowrap;
+}
+
+/* 三网关闭降级 ping 面板：补齐区块间距与分隔线 */
+.server-card-rich .ping-panel {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rc-divider);
+}
+
 /* 浅色主题映射：结构不变，颜色回到主题变量 */
 body.light .server-card-rich {
     --rc-bg: var(--bg-secondary);
@@ -6078,6 +6092,12 @@ body.light .server-card-rich {
     --rc-text-3: var(--text-secondary);
     --rc-track-sm: rgba(100, 116, 139, 0.18);
     --rc-track-lg: rgba(100, 116, 139, 0.22);
+    --rc-badge-bg: rgba(100, 116, 139, 0.12);
+    --rc-badge-border: rgba(100, 116, 139, 0.28);
+    --rc-badge-text: var(--accent-green);
+    --rc-price-bg: rgba(100, 116, 139, 0.10);
+    --rc-price-border: rgba(100, 116, 139, 0.28);
+    --rc-green-bright: var(--accent-green);
 }
 
 /* 窄屏适配 */
@@ -6095,8 +6115,13 @@ body.light .server-card-rich {
         font-size: 11px;
     }
 
+    .rc-grid,
+    .rc-speed-row,
+    .rc-flow-row,
+    .rc-conn-row,
     .rc-lat-head,
-    .rc-lat-bars {
+    .rc-lat-bars,
+    .server-card-rich .rc-footer {
         column-gap: 12px;
     }
 }
