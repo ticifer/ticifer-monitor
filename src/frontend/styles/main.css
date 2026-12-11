@@ -5572,8 +5572,8 @@ body.mikus-theme .mikus-stats-mascot-img {
     font-size: 12px;
     font-weight: 700;
     color: var(--accent-yellow);
-    background: color-mix(in srgb, var(--accent-yellow) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--accent-yellow) 35%, transparent);
+    background: color-mix(in srgb, var(--accent-yellow) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-yellow) 45%, transparent);
     border-radius: 4px;
     padding: 2px 8px;
     white-space: nowrap;
@@ -5629,7 +5629,7 @@ body.mikus-theme .mikus-stats-mascot-img {
     height: 7px;
     margin-top: 5px;
     border-radius: 4px;
-    background-image: radial-gradient(circle, var(--dots-empty, rgba(128, 140, 160, 0.35)) 1.6px, transparent 1.9px);
+    background-image: radial-gradient(circle, rgba(128, 140, 160, 0.35) 1.6px, transparent 1.9px);
     background-size: 7px 7px;
     background-position: left center;
 }
@@ -5649,10 +5649,13 @@ body.mikus-theme .mikus-stats-mascot-img {
 .dots-bar-rainbow .dots-bar-fill {
     width: 100% !important;
     background-image: linear-gradient(to right, var(--accent-green), var(--accent-blue), var(--accent-yellow), var(--accent-red));
+    background-size: 100% 100%;
     -webkit-mask-image: radial-gradient(circle, #000 1.6px, transparent 1.9px);
     mask-image: radial-gradient(circle, #000 1.6px, transparent 1.9px);
     -webkit-mask-size: 7px 7px;
     mask-size: 7px 7px;
+    -webkit-mask-repeat: repeat;
+    mask-repeat: repeat;
     -webkit-mask-position: left center;
     mask-position: left center;
 }
@@ -5779,4 +5782,47 @@ body.mikus-theme .mikus-stats-mascot-img {
 
 .server-card-rich .rich-footer-row .expired {
     color: var(--accent-red);
+}
+
+/* Footer expire tooltip: right-anchored, pops upward to stay inside the card */
+.server-card-rich .rich-footer-row .card-meta-tooltip {
+    left: auto;
+    right: 0;
+    top: auto;
+    bottom: calc(100% + 8px);
+    transform: translateY(4px);
+}
+
+.server-card-rich .rich-footer-row .card-meta-expire:hover .card-meta-tooltip {
+    transform: translateY(0);
+}
+
+.server-card-rich .rich-footer-row .card-meta-tooltip::before {
+    left: auto;
+    right: 14px;
+    top: auto;
+    bottom: -5px;
+    border-left: none;
+    border-top: none;
+    border-right: 1px solid var(--border-active);
+    border-bottom: 1px solid var(--border-active);
+}
+
+/* Narrow screens: shrink big numbers, allow flow row to wrap */
+@media (max-width: 768px) {
+    .rich-speed-num {
+        font-size: 16px;
+    }
+
+    .server-card-rich .rich-speed-row {
+        gap: 10px;
+    }
+
+    .server-card-rich .rich-flow-row {
+        flex-wrap: wrap;
+    }
+
+    .rich-speed-load {
+        display: none;
+    }
 }

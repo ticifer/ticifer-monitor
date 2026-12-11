@@ -20,8 +20,8 @@
         <span v-for="(tag, index) in tagList" :key="tag" :class="['badge', 'badge-tag', tagColorClass(index)]">{{ tag }}</span>
         <span v-if="hasPublicIPv4 && hasPublicIPv6" class="badge badge-v4-v6">IPv4/6</span>
         <template v-else>
-          <span v-if="hasPublicIPv4" class="badge badge-v4">V4</span>
-          <span v-if="hasPublicIPv6" class="badge badge-v6">V6</span>
+          <span v-if="hasPublicIPv4" class="badge badge-v4">IPv4</span>
+          <span v-if="hasPublicIPv6" class="badge badge-v6">IPv6</span>
         </template>
       </div>
       <span class="status-label" :style="{ color: statusColor, borderColor: statusColor }">{{ statusText }}</span>
@@ -61,14 +61,20 @@
       <div class="rich-cell">
         <div class="rich-cell-head">
           <span class="rich-cell-label">{{ trans.traffic }}</span>
-          <span v-if="server.traffic_limit" class="rich-cell-value">{{ Math.min(100, trafficUsagePercent).toFixed(1) }}%</span>
-          <span v-else class="rich-cell-value">∞</span>
+          <span v-if="sysConfig.show_tf && trafficLimitSummary" class="rich-cell-value">{{ Math.min(100, trafficUsagePercent).toFixed(1) }}%</span>
+          <span v-else-if="sysConfig.show_tf" class="rich-cell-value">∞</span>
         </div>
-        <div class="rich-cell-sub">{{ server.traffic_limit ? trafficLimitText : '∞' }}</div>
-        <div class="dots-bar" v-if="server.traffic_limit">
+        <div class="rich-cell-sub">
+          <template v-if="sysConfig.show_tf && trafficLimitSummary">{{ trafficLimitText }}</template>
+          <template v-else-if="sysConfig.show_tf">∞</template>
+          <template v-else>↓ {{ totalRxMonthly }} ↑ {{ totalTxMonthly }}</template>
+        </div>
+        <div class="dots-bar" v-if="sysConfig.show_tf && trafficLimitSummary">
           <div class="dots-bar-fill" :style="dotsStyle(trafficUsagePercent, getUsageColor(trafficUsagePercent))"></div>
         </div>
-        <div class="dots-bar dots-bar-rainbow" v-else></div>
+        <div class="dots-bar dots-bar-rainbow" v-else-if="sysConfig.show_tf">
+          <div class="dots-bar-fill"></div>
+        </div>
       </div>
     </div>
 
@@ -83,7 +89,7 @@
       </div>
       <div class="rich-speed-item rich-speed-load">
         <div class="rich-speed-label">LOAD</div>
-        <div class="rich-speed-load-num">{{ loadAvg[0].toFixed(2) }} / {{ loadAvg[2].toFixed(2) }}</div>
+        <div class="rich-speed-load-num">{{ loadAvg.map(v => v.toFixed(2)).join(' / ') }}</div>
       </div>
     </div>
 
@@ -108,8 +114,6 @@
       <span v-if="uptimeText !== 'N/A'" class="rich-conn-uptime">⏱ {{ uptimeText }}</span>
     </div>
 
-    <div class="server-space"></div>
-
     <ServerLatencyPanel
       :show-three-net-details="sysConfig.show_three_net_details"
       :has-three-net-details="hasThreeNetDetails"
@@ -126,8 +130,7 @@
     />
 
     <div class="rich-footer-row" v-if="sysConfig.show_expire && server.expire_date">
-      <span class="rich-footer-expire" :class="{ 'expired': isExpired }">📅 {{ expireText }}</span>
-      <span v-if="expireDateTitle" class="card-meta-tooltip">{{ expireDateTitle }}</span>
+      <span class="card-meta-item card-meta-expire rich-footer-expire" :class="{ 'expired': isExpired }">📅 {{ expireText }}<span v-if="expireDateTitle" class="card-meta-tooltip">{{ expireDateTitle }}</span></span>
     </div>
   </router-link>
 </template>
@@ -198,11 +201,11 @@ const {
 } = useServerCardData(props)
 
 const splitSpeed = (speed) => {
-  const text = formatBytes(speed || 0)
+  const text = formatBytes(Math.max(0, Number(speed) || 0))
   const idx = text.lastIndexOf(' ')
   return idx > 0
-    ? { value: text.slice(0, idx), unit: text.slice(idx + 1) }
-    : { value: text, unit: '' }
+    ? { value: text.slice(0, idx), unit: text.slice(idx + 1) + '/s' }
+    : { value: text, unit: '/s' }
 }
 
 const downSpeed = computed(() => splitSpeed(props.server.net_in_speed))
@@ -216,13 +219,36 @@ const dotsStyle = (percent, color) => ({
 const quotaInfo = computed(() => {
   const summary = trafficLimitSummary.value
   if (!summary) return null
-  const remainingBytes = Math.max(0, summary.limitBytes - summary.usedBytes)
+  const usedBytes = Math.max(0, summary.usedBytes)
+  const remainingBytes = Math.max(0, summary.limitBytes - usedBytes)
+  const resetDay = Number.parseInt(props.server.reset_day, 10)
   const now = new Date(currentTime.value)
-  const daysElapsed = Number.isFinite(now.getTime()) ? now.getDate() : 0
-  const dailyAvg = daysElapsed > 0 ? summary.usedBytes / daysElapsed : 0
+  let daysElapsed = 0
+  if (Number.isFinite(now.getTime())) {
+    if (Number.isInteger(resetDay) && resetDay >= 1 && resetDay <= 31) {
+      // 按节点配置的流量重置日推算当前账期已过天数（UTC+0，短月夹取，与探针口径一致）
+      const utcDaysInMonth = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate()
+      const y = now.getUTCFullYear()
+      const m = now.getUTCMonth()
+      let cycleMs = Date.UTC(y, m, Math.min(resetDay, utcDaysInMonth(y, m)))
+      if (cycleMs > now.getTime()) {
+        const py = m === 0 ? y - 1 : y
+        const pm = m === 0 ? 11 : m - 1
+        cycleMs = Date.UTC(py, pm, Math.min(resetDay, utcDaysInMonth(py, pm)))
+      }
+      daysElapsed = Math.max(1, Math.floor((now.getTime() - cycleMs) / 86400000) + 1)
+    } else if (Number.isInteger(resetDay) && resetDay === 0) {
+      // 0 = 不自动重置，无账期概念，不做预估
+      daysElapsed = 0
+    } else {
+      // 未配置或非法值：按自然月 1 日起算
+      daysElapsed = now.getDate()
+    }
+  }
+  const dailyAvg = daysElapsed > 0 ? usedBytes / daysElapsed : 0
   const estimateDays = dailyAvg > 0 ? Math.floor(remainingBytes / dailyAvg) : null
   return {
-    usedText: formatBytes(summary.usedBytes),
+    usedText: formatBytes(usedBytes),
     limitText: formatBytes(summary.limitBytes),
     remainingText: formatBytes(remainingBytes),
     estimateText: estimateDays !== null
