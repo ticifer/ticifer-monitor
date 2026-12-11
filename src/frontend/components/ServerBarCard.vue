@@ -1,122 +1,161 @@
 <template>
   <router-link :to="to" class="server-card server-card-rich" :data-region="regionCode">
-    <div class="rich-header">
+    <!-- 区块1：头部 -->
+    <div class="rc-header">
       <div class="server-identity">
         <span v-if="regionCode && regionCode !== 'xx'" class="country-os-icons">
           <img class="flag-img" :src="getPublicAssetUrl('flags/' + regionCode + '.svg')" :alt="regionCode">
-          <OsIcon :os="server.os" />
         </span>
         <span v-else class="country-os-icons">
           <span class="flag-fallback">🏳️</span>
-          <OsIcon :os="server.os" />
         </span>
-        <span class="server-name">{{ server.name }}</span>
+        <span class="rc-name">{{ server.name }}</span>
       </div>
-      <span v-if="sysConfig.show_price && priceText" class="rich-price-badge">💰 {{ priceText }}</span>
+      <div class="rc-header-right">
+        <span v-if="sysConfig.show_price && priceText" class="rc-price">
+          <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+          {{ priceText }}
+        </span>
+        <OsIcon :os="server.os" />
+      </div>
     </div>
 
-    <div class="rich-badges-row">
-      <div class="card-badges">
-        <span v-for="(tag, index) in tagList" :key="tag" :class="['badge', 'badge-tag', tagColorClass(index)]">{{ tag }}</span>
-        <span v-if="hasPublicIPv4 && hasPublicIPv6" class="badge badge-v4-v6">IPv4/6</span>
+    <!-- 区块1：徽章行 -->
+    <div class="rc-badges-row">
+      <div class="rc-badges">
+        <span v-if="hasPublicIPv4 && hasPublicIPv6" class="rc-badge">IPv4/6</span>
         <template v-else>
-          <span v-if="hasPublicIPv4" class="badge badge-v4">IPv4</span>
-          <span v-if="hasPublicIPv6" class="badge badge-v6">IPv6</span>
+          <span v-if="hasPublicIPv4" class="rc-badge">IPv4</span>
+          <span v-if="hasPublicIPv6" class="rc-badge">IPv6</span>
         </template>
       </div>
-      <span class="status-label" :style="{ color: statusColor, borderColor: statusColor }">{{ statusText }}</span>
+      <div class="rc-tags">
+        <span v-if="!isOnline" class="rc-offline-badge">{{ trans.offline }}</span>
+        <span v-for="(tag, index) in tagList" :key="tag" :class="['badge', 'badge-tag', tagColorClass(index)]">{{ tag }}</span>
+      </div>
     </div>
 
-    <div class="rich-grid">
-      <div class="rich-cell">
-        <div class="rich-cell-head">
-          <span class="rich-cell-label">CPU</span>
-          <span class="rich-cell-value">{{ cpuPercent.toFixed(1) }}%</span>
+    <!-- 区块1：四宫格 CPU/内存/磁盘/负载 -->
+    <div class="rc-grid">
+      <div class="rc-cell" v-for="cell in gridCells" :key="cell.key">
+        <div class="rc-cell-head">
+          <span class="rc-cell-label">
+            <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M9 2v2M9 20v2M2 15h2M2 9h2M20 15h2M20 9h2"/></svg>
+            {{ cell.label }}
+          </span>
+          <span class="rc-cell-value">{{ cell.value }}<span v-if="cell.unit" class="rc-cell-unit">{{ cell.unit }}</span></span>
         </div>
-        <div class="rich-cell-sub">{{ cpuCores ? cpuCores + 'C' : '--' }}</div>
-        <div class="dots-bar">
-          <div class="dots-bar-fill" :style="dotsStyle(cpuPercent, getUsageColor(cpuPercent))"></div>
-        </div>
-      </div>
-      <div class="rich-cell">
-        <div class="rich-cell-head">
-          <span class="rich-cell-label">RAM</span>
-          <span class="rich-cell-value">{{ ramPercent.toFixed(1) }}%</span>
-        </div>
-        <div class="rich-cell-sub">{{ ramUsageText }}</div>
-        <div class="dots-bar">
-          <div class="dots-bar-fill" :style="dotsStyle(ramPercent, getUsageColor(ramPercent))"></div>
-        </div>
-      </div>
-      <div class="rich-cell">
-        <div class="rich-cell-head">
-          <span class="rich-cell-label">DISK</span>
-          <span class="rich-cell-value">{{ diskPercent.toFixed(1) }}%</span>
-        </div>
-        <div class="rich-cell-sub">{{ diskUsageText }}</div>
-        <div class="dots-bar">
-          <div class="dots-bar-fill" :style="dotsStyle(diskPercent, getUsageColor(diskPercent))"></div>
-        </div>
-      </div>
-      <div class="rich-cell">
-        <div class="rich-cell-head">
-          <span class="rich-cell-label">{{ trans.traffic }}</span>
-          <span v-if="sysConfig.show_tf && trafficLimitSummary" class="rich-cell-value">{{ Math.min(100, trafficUsagePercent).toFixed(1) }}%</span>
-          <span v-else-if="sysConfig.show_tf" class="rich-cell-value">∞</span>
-        </div>
-        <div class="rich-cell-sub">
-          <template v-if="sysConfig.show_tf && trafficLimitSummary">{{ trafficLimitText }}</template>
-          <template v-else-if="sysConfig.show_tf">∞</template>
-          <template v-else>↓ {{ totalRxMonthly }} ↑ {{ totalTxMonthly }}</template>
-        </div>
-        <div class="dots-bar" v-if="sysConfig.show_tf && trafficLimitSummary">
-          <div class="dots-bar-fill" :style="dotsStyle(trafficUsagePercent, getUsageColor(trafficUsagePercent))"></div>
-        </div>
-        <div class="dots-bar dots-bar-rainbow" v-else-if="sysConfig.show_tf">
-          <div class="dots-bar-fill"></div>
+        <div class="rc-cell-sub">{{ cell.sub }}</div>
+        <div class="rc-segbar">
+          <span
+            v-for="(op, i) in cell.segs"
+            :key="i"
+            class="rc-seg"
+            :style="op > 0 ? { background: cell.color, opacity: op === 1 ? 1 : Math.max(0.3, op) } : {}"
+          ></span>
         </div>
       </div>
     </div>
 
-    <div class="rich-speed-row">
-      <div class="rich-speed-item">
-        <div class="rich-speed-label"><span class="net-down">▼</span> {{ trans.rx }}</div>
-        <div class="rich-speed-num net-down">{{ downSpeed.value }}<span class="rich-speed-unit">{{ downSpeed.unit }}</span></div>
+    <!-- 区块2：上行/下行实时速率 -->
+    <div class="rc-speed-row">
+      <div class="rc-speed-item">
+        <div class="rc-speed-head">
+          <span class="rc-speed-label">
+            <svg class="rc-icon rc-icon-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+            {{ trans.uplink }}
+          </span>
+          <span class="rc-speed-num">{{ upSpeed.value }}<span class="rc-speed-unit">{{ upSpeed.unit }}</span></span>
+        </div>
+        <div class="rc-live-row">
+          <span class="rc-dots-live">
+            <i v-for="i in 18" :key="i" class="rc-dot" :style="{ opacity: 0.55 + (i % 3) * 0.15 }"></i>
+          </span>
+          <span class="rc-live-mark"><i class="rc-live-dot"></i>{{ trans.realtime }}</span>
+        </div>
       </div>
-      <div class="rich-speed-item">
-        <div class="rich-speed-label"><span class="net-up">▲</span> {{ trans.tx }}</div>
-        <div class="rich-speed-num net-up">{{ upSpeed.value }}<span class="rich-speed-unit">{{ upSpeed.unit }}</span></div>
-      </div>
-      <div class="rich-speed-item rich-speed-load">
-        <div class="rich-speed-label">LOAD</div>
-        <div class="rich-speed-load-num">{{ loadAvg.map(v => v.toFixed(2)).join(' / ') }}</div>
+      <div class="rc-speed-item">
+        <div class="rc-speed-head">
+          <span class="rc-speed-label">
+            <svg class="rc-icon rc-icon-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            {{ trans.downlink }}
+          </span>
+          <span class="rc-speed-num">{{ downSpeed.value }}<span class="rc-speed-unit">{{ downSpeed.unit }}</span></span>
+        </div>
+        <div class="rc-live-row">
+          <span class="rc-dots-live">
+            <i v-for="i in 18" :key="i" class="rc-dot" :style="{ opacity: 0.55 + (i % 3) * 0.15 }"></i>
+          </span>
+          <span class="rc-live-mark"><i class="rc-live-dot"></i>{{ trans.realtime }}</span>
+        </div>
       </div>
     </div>
 
-    <div class="rich-quota" v-if="sysConfig.show_tf && quotaInfo">
-      <div class="rich-quota-head">
-        <span class="rich-quota-left">📦 {{ quotaInfo.remainingText }} · {{ quotaInfo.estimateText }}</span>
-        <span class="rich-quota-right">{{ quotaInfo.usedText }} / {{ quotaInfo.limitText }}</span>
+    <!-- 区块2：本期出站/入站 -->
+    <div class="rc-flow-row">
+      <span class="rc-flow-item">
+        <svg class="rc-icon rc-icon-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 8-4 4"/><path d="M16 8h-4"/><path d="M16 8v4"/></svg>
+        {{ trans.periodOut }}
+        <b class="rc-flow-val">{{ totalTxMonthly }}</b>
+      </span>
+      <span class="rc-flow-item">
+        <svg class="rc-icon rc-icon-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 16-4-4"/><path d="M16 16h-4"/><path d="M16 16v-4"/></svg>
+        {{ trans.periodIn }}
+        <b class="rc-flow-val">{{ totalRxMonthly }}</b>
+      </span>
+    </div>
+
+    <!-- 区块3：剩余流量（受后台 show_tf 开关控制） -->
+    <div class="rc-quota" v-if="sysConfig.show_tf && quotaInfo">
+      <div class="rc-quota-head">
+        <span class="rc-quota-left">
+          <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+          {{ trans.remainingTraffic }} <b>{{ quotaInfo.remainingText }} · {{ quotaInfo.estimateText }}</b>
+        </span>
+        <span class="rc-quota-right">{{ quotaInfo.usedText }} / {{ quotaInfo.limitText }}</span>
       </div>
-      <div class="dots-bar">
-        <div class="dots-bar-fill" :style="dotsStyle(quotaInfo.percent, getUsageColor(quotaInfo.percent))"></div>
+      <div class="rc-progress">
+        <div class="rc-progress-fill" :style="{ width: quotaInfo.percent + '%', background: getUsageColor(quotaInfo.percent) }"></div>
+        <div class="rc-progress-gaps"></div>
       </div>
     </div>
 
-    <div class="rich-flow-row">
-      <span class="net-down">↓ {{ trans.monthlyTraffic }} {{ totalRxMonthly }}</span>
-      <span class="net-up">↑ {{ trans.monthlyTraffic }} {{ totalTxMonthly }}</span>
+    <!-- 区块4：TCP/UDP 连接 -->
+    <div class="rc-conn-row">
+      <span class="rc-conn-item">
+        <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>
+        {{ trans.tcpConnLabel }}
+        <b class="rc-conn-val">{{ tcpConn }}</b>
+      </span>
+      <span class="rc-conn-item">
+        <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>
+        {{ trans.udpConnLabel }}
+        <b class="rc-conn-val">{{ udpConn }}</b>
+      </span>
     </div>
 
-    <div class="rich-conn-row">
-      <span>TCP <b>{{ tcpConn }}</b></span>
-      <span>UDP <b>{{ udpConn }}</b></span>
-      <span v-if="uptimeText !== 'N/A'" class="rich-conn-uptime">⏱ {{ uptimeText }}</span>
+    <!-- 区块5：三网延迟/丢包 -->
+    <div class="rc-latency" v-if="sysConfig.show_three_net_details && hasThreeNetDetails">
+      <div class="rc-lat-row" v-for="row in latencyRows" :key="row.key">
+        <div class="rc-lat-head">
+          <span class="rc-lat-label">{{ row.label }}</span>
+          <span class="rc-lat-ping" :style="{ color: row.pingColor }">{{ row.pingValue }}<span v-if="row.pingUnit" class="rc-lat-unit">{{ row.pingUnit }}</span></span>
+          <span class="rc-lat-loss" :style="{ color: row.lossColor }">{{ row.lossValue }}<span class="rc-lat-unit">%</span></span>
+        </div>
+        <div class="rc-lat-bars">
+          <span class="rc-lat-bar">
+            <i v-for="(point, i) in row.pingCells" :key="'p' + i" class="rc-lat-cell" :style="{ background: point }"></i>
+          </span>
+          <span class="rc-lat-bar">
+            <i v-for="(point, i) in row.lossCells" :key="'l' + i" class="rc-lat-cell" :style="{ background: point }"></i>
+          </span>
+        </div>
+      </div>
     </div>
-
     <ServerLatencyPanel
-      :show-three-net-details="sysConfig.show_three_net_details"
-      :has-three-net-details="hasThreeNetDetails"
+      v-else
+      :show-three-net-details="false"
+      :has-three-net-details="false"
       :three-net-details="threeNetDetails"
       :show-ping-fallback="threeNetPanelCount > 0"
       :has-ping-data="hasPingData"
@@ -129,8 +168,18 @@
       :is-ping-valid="isPingValid"
     />
 
-    <div class="rich-footer-row" v-if="sysConfig.show_expire && server.expire_date">
-      <span class="card-meta-item card-meta-expire rich-footer-expire" :class="{ 'expired': isExpired }">📅 {{ expireText }}<span v-if="expireDateTitle" class="card-meta-tooltip">{{ expireDateTitle }}</span></span>
+    <!-- 区块6：页脚 在线/到期 -->
+    <div class="rc-footer">
+      <span class="rc-footer-item" v-if="uptimeText !== 'N/A'">
+        <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+        {{ trans.online }}
+        <b class="rc-footer-uptime">{{ uptimeText }}</b>
+      </span>
+      <span class="rc-footer-item rc-footer-expire" v-if="sysConfig.show_expire && server.expire_date">
+        <svg class="rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg>
+        {{ trans.expireShort }}
+        <b class="rc-footer-expire-val" :class="{ 'rc-expired': isExpired }">{{ expireText }}</b>
+      </span>
     </div>
   </router-link>
 </template>
@@ -160,15 +209,12 @@ const {
   trans,
   currentTime,
   regionCode,
-  statusColor,
-  statusText,
+  isOnline,
   cpuPercent,
   cpuCores,
   ramPercent,
   diskPercent,
   trafficLimitSummary,
-  trafficUsagePercent,
-  trafficLimitText,
   getUsageColor,
   tagList,
   tagColorClass,
@@ -179,7 +225,6 @@ const {
   totalRxMonthly,
   totalTxMonthly,
   priceText,
-  expireDateTitle,
   loadAvg,
   uptimeText,
   ramUsageText,
@@ -196,10 +241,70 @@ const {
   threeNetDetails,
   hasThreeNetDetails,
   threeNetPanelCount,
-  getPublicAssetUrl,
-  formatBytes
+  getPublicAssetUrl
 } = useServerCardData(props)
 
+// 18 段分段进度：返回每格的不透明度系数（0=空轨，1=满色，小数=末格柔化）
+const segFill = (percent) => {
+  const exact = (Math.max(0, Math.min(100, Number(percent) || 0)) / 100) * 18
+  const full = Math.floor(exact)
+  const frac = exact - full
+  return Array.from({ length: 18 }, (_, i) => {
+    if (i < full) return 1
+    if (i === full && frac > 0) return Math.max(0.3, frac)
+    return 0
+  })
+}
+
+const loadPercent = computed(() => {
+  const cores = cpuCores.value > 0 ? cpuCores.value : 1
+  return Math.max(0, Math.min(100, (loadAvg.value[0] / cores) * 100))
+})
+
+const gridCells = computed(() => [
+  {
+    key: 'cpu',
+    label: 'CPU',
+    value: cpuPercent.value.toFixed(2),
+    unit: '%',
+    sub: cpuCores.value ? `${cpuCores.value} ${trans.value.coresUnit || 'Cores'}` : '--',
+    percent: cpuPercent.value,
+    color: 'var(--rc-blue)',
+    segs: segFill(cpuPercent.value)
+  },
+  {
+    key: 'ram',
+    label: trans.value.ram,
+    value: ramPercent.value.toFixed(2),
+    unit: '%',
+    sub: ramUsageText.value,
+    percent: ramPercent.value,
+    color: 'var(--rc-purple)',
+    segs: segFill(ramPercent.value)
+  },
+  {
+    key: 'disk',
+    label: trans.value.disk,
+    value: diskPercent.value.toFixed(2),
+    unit: '%',
+    sub: diskUsageText.value,
+    percent: diskPercent.value,
+    color: 'var(--rc-orange)',
+    segs: segFill(diskPercent.value)
+  },
+  {
+    key: 'load',
+    label: trans.value.loadShort,
+    value: loadAvg.value[0].toFixed(2),
+    unit: '',
+    sub: loadAvg.value.map(v => v.toFixed(2)).join(' / '),
+    percent: loadPercent.value,
+    color: getUsageColor(loadPercent.value),
+    segs: segFill(loadPercent.value)
+  }
+])
+
+// formatBytes 输出形如 "0.86 KB"，拆成大数字 + 小单位；负数钳 0，速率补 /s
 const splitSpeed = (speed) => {
   const text = formatBytes(Math.max(0, Number(speed) || 0))
   const idx = text.lastIndexOf(' ')
@@ -208,13 +313,9 @@ const splitSpeed = (speed) => {
     : { value: text, unit: '/s' }
 }
 
-const downSpeed = computed(() => splitSpeed(props.server.net_in_speed))
+// 参考图口径：上行=出站速率，下行=入站速率
 const upSpeed = computed(() => splitSpeed(props.server.net_out_speed))
-
-const dotsStyle = (percent, color) => ({
-  width: Math.max(0, Math.min(100, Number(percent) || 0)) + '%',
-  '--dot-color': color
-})
+const downSpeed = computed(() => splitSpeed(props.server.net_in_speed))
 
 const quotaInfo = computed(() => {
   const summary = trafficLimitSummary.value
@@ -254,7 +355,26 @@ const quotaInfo = computed(() => {
     estimateText: estimateDays !== null
       ? `≈${estimateDays} ${trans.value.days || 'd'}`
       : '--',
-    percent: Math.min(100, summary.percent)
+    percent: Math.max(0, Math.min(100, summary.percent))
   }
 })
+
+// 三网延迟行：label + 最新延迟（着色）+ 丢包率（着色）+ 双段历史点阵
+const latencyRows = computed(() => threeNetDetails.value.map(row => {
+  const pingValid = isPingValid(row.latestPing)
+  const pingNum = pingValid ? Math.round(Number(row.latestPing)) : null
+  const lossNum = Number(row.averageLoss)
+  const recent = Array.isArray(row.points) ? row.points.slice(-20) : []
+  return {
+    key: row.key,
+    label: row.label,
+    pingValue: pingValid ? pingNum : trans.value.timeout,
+    pingUnit: pingValid ? 'ms' : '',
+    pingColor: getPingColor(row.latestPing),
+    lossValue: Number.isFinite(lossNum) && lossNum >= 0 ? lossNum.toFixed(1) : '--',
+    lossColor: getLossColor(row.averageLoss),
+    pingCells: recent.map(p => p.pingColor),
+    lossCells: recent.map(p => p.lossColor)
+  }
+}))
 </script>
