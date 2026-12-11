@@ -609,5 +609,14 @@ export default {
   colorPresetSakura: 'Sakura Pink',
   colorPresetForest: 'Forest Green',
   colorPresetGraphite: 'Graphite',
+  uplink: 'Uplink',
+  downlink: 'Downlink',
+  periodOut: 'Outbound',
+  periodIn: 'Inbound',
+  remainingTraffic: 'Remaining',
+  expireShort: 'Expires',
+  coresUnit: 'Cores',
+  loadShort: 'Load',
+  tcpConnLabel: 'TCP Conn',
+  udpConnLabel: 'UDP Conn',
 }
-

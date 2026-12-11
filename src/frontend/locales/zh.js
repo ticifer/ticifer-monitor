@@ -609,5 +609,14 @@ export default {
   colorPresetSakura: '樱花粉',
   colorPresetForest: '森林绿',
   colorPresetGraphite: '石墨灰',
+  uplink: '上行',
+  downlink: '下行',
+  periodOut: '本期出站',
+  periodIn: '本期入站',
+  remainingTraffic: '剩余',
+  expireShort: '到期',
+  coresUnit: '核',
+  loadShort: '负载',
+  tcpConnLabel: 'TCP 连接',
+  udpConnLabel: 'UDP 连接',
 }
-
