@@ -179,6 +179,11 @@ export default {
   themeOptions: 'Theme Options JSON',
   mikusThemeToggle: 'Enable Mikus mode',
   themeOptionsTip: 'Third-party theme custom options. Must be a JSON object, for example {"mikus":1} enables the Mikus frontend layer.',
+  footerText: 'Footer Text',
+  footerTextPlaceholder: 'Powered by {link}',
+  footerTextTip: 'Text shown on the right side of the footer. Use {link} as a placeholder for clickable link text, e.g. "Powered by {link}"; plain text (e.g. "© 2026 My Blog") renders without a link. Leave blank to restore default.',
+  footerLink: 'Footer Link URL',
+  footerLinkTip: 'URL opened when clicking the footer link. Only http/https are allowed. Leave blank to use the default project URL.',
   cspStatic: 'CSP Static Domains Whitelist',
   cspStaticTip: 'Allowed static file domains, e.g. https://unpkg.com,https://cdn.jsdelivr.net',
   cspApi: 'CSP API Domains Whitelist',
@@ -604,3 +609,4 @@ export default {
   colorPresetForest: 'Forest Green',
   colorPresetGraphite: 'Graphite',
 }
+

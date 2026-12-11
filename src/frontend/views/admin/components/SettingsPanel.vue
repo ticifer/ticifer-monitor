@@ -161,6 +161,23 @@
           </div>
         </div>
 
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label class="form-label">
+              {{ trans.footerText }}
+              <HelpTooltip :text="trans.footerTextTip" />
+            </label>
+            <input v-model="footerTextInput" type="text" class="form-input" :placeholder="trans.footerTextPlaceholder" />
+          </div>
+          <div class="form-group flex-1">
+            <label class="form-label">
+              {{ trans.footerLink }}
+              <HelpTooltip :text="trans.footerLinkTip" />
+            </label>
+            <input v-model="footerLinkInput" type="text" class="form-input" placeholder="https://example.com" />
+          </div>
+        </div>
+
       </div>
 
       <div class="settings-section">
@@ -1051,6 +1068,40 @@ const cspErrors = reactive({
   csp_api: ''
 })
 
+// 页脚文案与链接：作为 theme_options JSON 的快捷输入，避免手动编辑整段 JSON。
+// 读取时容错解析；写入时更新对应键并序列化回去，其他键（mikus/color_preset 等）保持不变。
+const readThemeOption = (key) => {
+  try {
+    const parsed = JSON.parse(String(props.settings.theme_options || '{}').trim() || '{}')
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? String(parsed[key] ?? '') : ''
+  } catch (_) {
+    return ''
+  }
+}
+const writeThemeOption = (key, value) => {
+  let parsed = {}
+  try {
+    const candidate = JSON.parse(String(props.settings.theme_options || '{}').trim() || '{}')
+    if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) parsed = candidate
+  } catch (_) {
+    parsed = {}
+  }
+  if (String(value || '').trim()) {
+    parsed[key] = String(value)
+  } else {
+    delete parsed[key]
+  }
+  props.settings.theme_options = JSON.stringify(parsed)
+}
+const footerTextInput = computed({
+  get: () => readThemeOption('footer_text'),
+  set: (value) => writeThemeOption('footer_text', value)
+})
+const footerLinkInput = computed({
+  get: () => readThemeOption('footer_link'),
+  set: (value) => writeThemeOption('footer_link', value)
+})
+
 const offlineNotifyOptions = computed(() => [
   { value: '0', label: `${props.trans.disabled}` },
   ...[5, 6, 7, 8, 9, 10, 15, 20, 30].map(minutes => {
@@ -1582,3 +1633,4 @@ onBeforeUnmount(() => {
 
 defineExpose({ validateCspField, cspErrors, validatePingNodes, pingNodeErrors, validateSmtpFields, smtpErrors })
 </script>
+
